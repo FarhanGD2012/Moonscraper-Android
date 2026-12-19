@@ -7,10 +7,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Cari folder proyek
+        id: find
+        run: |
+          f=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
+          [ -n "$f" ] || { echo "settings.gradle.kts tidak ditemukan"; find . -maxdepth 3 -not -path './.git/*' | head -60; exit 1; }
+          echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
       - run: gradle assembleDebug
+        working-directory: ${{ steps.find.outputs.dir }}
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: "app/build/outputs/apk/debug/*.apk" }
+        with:
+          name: apk
+          path: ${{ steps.find.outputs.dir }}/app/build/outputs/apk/debug/*.apk
